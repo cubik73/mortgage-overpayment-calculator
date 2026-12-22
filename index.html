@@ -311,14 +311,14 @@ function draw(edited) {
   over = runs[mode];
   const saved = base.months - over.months;
   const card = (k, title, sub) => {
-    const o = runs[k], nx = (o.years[1] ?? o.years[0]).pay, cut = base.months - o.months;
+    const o = runs[k], ny = o.years[1] ?? o.years[0], nx = ny.pay, cut = base.months - o.months;
     return `<div class="card"><div><h3>${title}</h3><p class="sub">${sub}</p>
       <b class="hero">${gbp(base.interest - o.interest)}</b><span class="sub">interest saved</span>
       ${o.tapered > 1 ? `<p class="tag">Overpayments taper off near the end, so they never clear the mortgage early.</p>` : ''}</div>
       <dl><dt>New term</dt><dd>${dur(o.months)}</dd>
       <dt>Comes off term</dt><dd>${dur(cut)}</dd>
       <dt>${k === 'term' ? 'Monthly payment' : 'Payment ' + (o.years[1] ? rowWhen(1) : 'now')}</dt><dd>${gbp(k === 'term' ? o.pay : nx)}</dd>
-      <dt>With monthly overpayment</dt><dd>${gbp((k === 'term' ? o.pay : nx) + num('mon'))}</dd>
+      <dt>With monthly overpayment</dt><dd>${gbp(k === 'term' ? o.pay + num('mon') : nx + ny.ex)}</dd>
       <dt class="was">Payment without overpaying</dt><dd class="was" style="text-decoration:none">${gbp(base.pay)}</dd>
       <dt>Total interest</dt><dd>${gbp(o.interest)}</dd>
       <dt>Total paid</dt><dd>${gbp(P + o.interest)}</dd>
