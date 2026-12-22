@@ -5,7 +5,7 @@ Versions follow [Semantic Versioning](https://semver.org/): the major number
 goes up when results or inputs change in a way you'd need to re-check, the
 minor number for new features, the patch number for fixes.
 
-## Unreleased
+## 1.1.0 - 2026-12-22
 
 ### Added
 - A line under the introduction saying the page is for illustrative purposes
