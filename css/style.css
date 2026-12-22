@@ -14,7 +14,7 @@ section,form{background:var(--panel);border:1px solid var(--line);border-radius:
 section.howto{margin-top:16px}
 label{display:block;font-weight:600;font-size:14px;margin:14px 0 4px}
 label small{font-weight:400;color:var(--mute)}
-input,select{width:100%;font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+input,select{width:100%;font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--mute);border-radius:4px;background:var(--bg);color:var(--ink)}
 input:disabled,select:disabled{opacity:.45}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc2);outline-offset:1px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
