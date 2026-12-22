@@ -5,6 +5,33 @@ Versions follow [Semantic Versioning](https://semver.org/): the major number
 goes up when results or inputs change in a way you'd need to re-check, the
 minor number for new features, the patch number for fixes.
 
+## Unreleased
+
+Some results change. Re-check anything worked out in the weeks before an
+allowance reset, or with a monthly extra that steps down.
+
+### Fixed
+- Typing a new balance, allowance or other mortgage detail no longer wipes the
+  monthly extra or lump sum. Amounts are cut to fit only while they have to be.
+- A lump sum paid now always counts against the current allowance year. In the
+  weeks before a reset it was counted against the next one, and the "Already
+  overpaid" field was switched off.
+- A lump sum is still limited when the fixed rate ends before your next payment.
+- A monthly extra that has stepped down stays down after the fixed rate ends,
+  instead of jumping back to the first amount and overstating the saving.
+- Missing or impossible mortgage details show a message by the field and hide
+  the results, rather than leaving old results up or quietly using another number.
+- The balance chart's labels no longer sit on top of its lines on small screens.
+- The year-by-year table can be scrolled with the keyboard.
+- A lump sum that clears the mortgage shows "Paid off now", not a one-month term.
+
+### Added
+- A visible message when an overpayment is cut to the allowance limit.
+- The assumption that your rate never changes is stated beside the saving.
+- Lowering the payment says when the lower payment starts and what extra you're
+  still paying.
+- Page description, sharing image and favicon.
+
 ## 1.1.1 - 2026-12-22
 
 ### Fixed

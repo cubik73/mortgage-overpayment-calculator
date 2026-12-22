@@ -25,8 +25,9 @@ Or open `index.html` in a browser. There's nothing to install or build.
    year, the date your fixed rate ends, and anything you've already overpaid
    since the last reset. Choose "Tracker or variable" if there's no limit.
 3. **Your overpayments:** the monthly extra and a one-off lump sum. The fields
-   stop at the most you can pay without a charge. Tick "Reduce my monthly extra
-   each year" to overpay more now and step down as the allowance shrinks.
+   stop at the most you can pay without a charge, and say so when they do. Tick "Reduce my monthly extra
+   each year" to overpay more now and step down as the allowance shrinks. The
+   extra stays at the lower amount after the fixed rate ends.
 4. **Your two options:** switch tabs to compare interest saved, the new term,
    monthly payments, a balance chart and a year-by-year table.
 
@@ -39,6 +40,7 @@ thing it loads from outside is the Google font.
 |---|---|
 | `index.html` | The page: form, results and the how-to guide |
 | `css/style.css` | All the styles, with light and dark themes |
+| `img/` | Favicon and the image shown when the page is shared |
 | `js/app.js` | The calculations and everything that updates the page |
 | `js/restore.js` | Puts typed values back when the page is reloaded inside Claude's artifact viewer; does nothing elsewhere |
 
@@ -49,6 +51,7 @@ The calculations are plain functions near the top of `js/app.js`:
 | `payment(P, i, n)` | Standard monthly repayment for a balance, monthly rate and number of months |
 | `run(...)` | Steps through the mortgage month by month, in either mode, and returns totals and one row per allowance year |
 | `allowance(...)` | The fixed-rate rules: allowance years, the step-down cap, and the most you can overpay each month or as a lump sum |
+| `fit(...)` | Cuts what you asked to overpay down to what the allowance permits |
 | `paysBefore(...)`, `nextReset(...)` | Count payments before a date, and find the next allowance reset |
 
 `draw()` reads the form, calls these, and updates the page.
