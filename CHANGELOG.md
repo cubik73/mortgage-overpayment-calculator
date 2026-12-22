@@ -1,0 +1,39 @@
+# Changelog
+
+All notable changes to the mortgage overpayment calculator. Newest first.
+Versions follow [Semantic Versioning](https://semver.org/): the major number
+goes up when results or inputs change in a way you'd need to re-check, the
+minor number for new features, the patch number for fixes.
+
+## 1.0.0 - 2026-12-22
+
+First release.
+
+### Added
+- Enter your balance, interest rate and remaining term, as years and months or
+  as payments left, and see your monthly payment, total left to repay and the
+  interest in it.
+- Add a monthly overpayment (slider or box) and a one-off lump sum.
+- Compare two options in tabs: **shorten my term** (payment stays the same) and
+  **lower my payment** (term stays exactly the same). Each tab shows interest
+  saved, new term, monthly payments and totals, a balance chart and a
+  year-by-year table.
+- Fixed-rate overpayment allowance:
+  - set the yearly percentage (10% by default), based on the balance on each
+    reset date or on the original loan;
+  - set the day it resets each year, the date your fixed rate ends, and how
+    much you've already overpaid since the last reset;
+  - overpayment fields stop at the most you can pay without a charge, in every
+    allowance year of the fixed rate;
+  - optionally let the monthly extra step down each year as the allowance
+    shrinks, so you can overpay more now.
+- No limit on tracker or variable rates, or after the fixed rate ends.
+- A short guide to making overpayments with any UK lender.
+
+### Known limits
+- Interest is worked out monthly at one rate for the whole term.
+- Payments are assumed to fall on today's day of the month, so counts of
+  payments before a date can be out by one for your lender.
+- For the part year before your next reset, the allowance uses today's
+  balance rather than the balance at the last reset.
+- A guide, not financial advice: check your offer letter or ask your lender.
