@@ -5,6 +5,12 @@ Versions follow [Semantic Versioning](https://semver.org/): the major number
 goes up when results or inputs change in a way you'd need to re-check, the
 minor number for new features, the patch number for fixes.
 
+## Unreleased
+
+### Added
+- A line under the introduction saying the page is for illustrative purposes
+  only and is not financial advice, so it's seen before using the calculator.
+
 ## 1.0.0 - 2026-12-22
 
 First release.
