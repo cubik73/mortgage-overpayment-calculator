@@ -212,8 +212,10 @@ function paysBefore(today, Y, M, D) {
 // Next allowance reset after today (day D, month index M 0-11), and how many payments fall before it
 function nextReset(today, D, M) {
   const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  let next = new Date(t0.getFullYear(), M, D);
-  if (next <= t0) next = new Date(t0.getFullYear() + 1, M, D);
+  // Day 31 in a 30-day month (or 29 Feb in a normal year) means that month's last day, not the 1st of the next
+  const on = y => new Date(y, M, Math.min(D, new Date(y, M + 1, 0).getDate()));
+  let next = on(t0.getFullYear());
+  if (next <= t0) next = on(t0.getFullYear() + 1);
   return { next, r0: paysBefore(t0, next.getFullYear(), next.getMonth() + 1, next.getDate()) };
 }
 

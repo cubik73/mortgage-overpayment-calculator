@@ -80,6 +80,16 @@ test('payments before a date count from next month on today\'s day', () => {
   assert.equal(paysBefore(today, 2026, 6, 1), 0);    // date in the past
 });
 
+test('a reset day past the end of its month stays in that month', () => {
+  const today = new Date(2026, 11, 22), ymd = d => [d.getFullYear(), d.getMonth() + 1, d.getDate()].join('-');
+  const apr = nextReset(today, 31, 3);                     // "31 April" means the last day of April
+  assert.equal(ymd(apr.next), '2027-4-30');
+  assert.equal(apr.r0, 4);                                 // 22 Jan, Feb, Mar, Apr
+  assert.equal(ymd(nextReset(today, 29, 1).next), '2027-2-28'); // 29 Feb in a non-leap year
+  assert.equal(ymd(nextReset(new Date(2027, 11, 22), 29, 1).next), '2028-2-29'); // leap year keeps it
+  assert.equal(ymd(nextReset(today, 1, 0).next), '2027-1-1');
+});
+
 test('moving allowance-year boundaries changes rows, not results', () => {
   const plain = run(P, RATE, N, 200, 0);
   const shifted = run(P, RATE, N, 200, 0, 'term', null, 0, 3);
