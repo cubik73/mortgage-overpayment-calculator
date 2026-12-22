@@ -1,0 +1,69 @@
+# Mortgage overpayment calculator
+
+A one-page calculator for UK mortgage overpayments. Enter your mortgage, add a
+monthly overpayment or a lump sum, and compare the two things an overpayment
+can do:
+
+- **Shorten my term:** your payment stays the same and the mortgage ends sooner.
+- **Lower my payment:** the term stays the same and your payment goes down.
+
+On a fixed rate it keeps you inside your lender's overpayment allowance, so you
+don't plan an overpayment that would cost an early repayment charge.
+
+It's a guide, not financial advice. Check your offer letter or ask your lender.
+
+## Use it
+
+Open `index.html` in a browser. There's nothing to install or build.
+
+1. **Your mortgage:** balance, interest rate, and the term left (years and
+   months, or payments left).
+2. **Fixed rate:** the yearly allowance (10% at most lenders), whether it's a
+   percentage of the balance or of the original loan, the day it resets each
+   year, the date your fixed rate ends, and anything you've already overpaid
+   since the last reset. Choose "Tracker or variable" if there's no limit.
+3. **Your overpayments:** the monthly extra and a one-off lump sum. The fields
+   stop at the most you can pay without a charge. Tick "Reduce my monthly extra
+   each year" to overpay more now and step down as the allowance shrinks.
+4. **Your two options:** switch tabs to compare interest saved, the new term,
+   monthly payments, a balance chart and a year-by-year table.
+
+## How it works
+
+Everything is in `index.html`: plain HTML, CSS and JavaScript, with no
+libraries. The only thing it loads from outside is the Google font.
+
+The calculations are plain functions near the top of the script:
+
+| Function | What it does |
+|---|---|
+| `payment(P, i, n)` | Standard monthly repayment for a balance, monthly rate and number of months |
+| `run(...)` | Steps through the mortgage month by month, in either mode, and returns totals and one row per allowance year |
+| `allowance(...)` | The fixed-rate rules: allowance years, the step-down cap, and the most you can overpay each month or as a lump sum |
+| `paysBefore(...)`, `nextReset(...)` | Count payments before a date, and find the next allowance reset |
+
+`draw()` reads the form, calls these, and updates the page.
+
+## Tests
+
+Needs Node.js 20 or later.
+
+```bash
+node --test
+```
+
+The tests in `tests/calc.test.mjs` read the functions straight out of
+`index.html`. They find them by text, between `function payment` and
+`window.__calc`, so keep those two markers if you move code around.
+
+## Known limits
+
+- Interest is worked out monthly at one rate for the whole term.
+- Payments are assumed to fall on today's day of the month, so counts of
+  payments before a date can be out by one for your lender.
+- For the part year before your next reset, the allowance uses today's balance
+  rather than the balance at the last reset.
+
+## Changes
+
+See [CHANGELOG.md](CHANGELOG.md). Releases are tagged `vMAJOR.MINOR.PATCH`.
