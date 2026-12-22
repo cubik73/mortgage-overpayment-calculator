@@ -4,6 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mortgage overpayment calculator</title>
+<meta name="description" content="Compare shortening your term with lowering your payment, and see how much you can overpay on a fixed rate without an early repayment charge.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Mortgage overpayment calculator">
+<meta property="og:description" content="Compare shortening your term with lowering your payment, and see how much you can overpay on a fixed rate without an early repayment charge.">
+<meta property="og:url" content="https://cubik73.github.io/mortgage-overpayment-calculator/">
+<meta property="og:image" content="https://cubik73.github.io/mortgage-overpayment-calculator/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mortgage overpayment calculator: a balance falling to zero sooner with overpayments">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <meta name="claude:search" content="A UK mortgage overpayment calculator. Enter your balance, interest rate and remaining term (in years and months or as payments left), then add a regular monthly overpayment or a lump sum to compare, in two tabs, shortening the term against lowering the monthly payment, with the interest each saves. It checks overpayments against a yearly allowance you set (10% at most UK lenders), as a percentage of the current balance or the original loan on fixed-rate deals and draws the balance over time, with and without overpaying.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
@@ -21,39 +32,46 @@
 <form id="f" autocomplete="off">
   <h2>Your mortgage</h2>
   <label for="bal">Outstanding balance (£)</label>
-  <input id="bal" type="number" inputmode="decimal" min="0" step="100" value="200000">
+  <input id="bal" type="number" inputmode="decimal" min="0" step="100" value="200000" aria-describedby="e-bal">
+  <p class="err" id="e-bal"></p>
   <label for="rate">Interest rate (% a year)</label>
-  <input id="rate" type="number" inputmode="decimal" min="0" step="0.01" value="4.29">
+  <input id="rate" type="number" inputmode="decimal" min="0" step="0.01" value="4.29" aria-describedby="e-rate">
+  <p class="err" id="e-rate"></p>
   <div class="row">
     <div><label for="yrs">Years left</label><input id="yrs" type="number" inputmode="numeric" min="0" max="40" value="25"></div>
     <div><label for="mos">Months left</label><input id="mos" type="number" inputmode="numeric" min="0" max="11" value="0"></div>
   </div>
   <label for="pays">or payments remaining <small>from your statement</small></label>
-  <input id="pays" type="number" inputmode="numeric" min="0" max="480" value="300">
+  <input id="pays" type="number" inputmode="numeric" min="0" max="480" value="300" aria-describedby="e-pays">
+  <p class="err" id="e-pays"></p>
   <label for="type">Rate type</label>
   <select id="type">
     <option value="fixed">Fixed rate (yearly overpayment limit)</option>
     <option value="tracker">Tracker or variable (no limit)</option>
   </select>
   <label for="allow">Yearly overpayment allowance (%) <small>10% at most lenders</small></label>
-  <input id="allow" type="number" inputmode="decimal" min="0" max="100" step="1" value="10">
+  <input id="allow" type="number" inputmode="decimal" min="0" max="100" step="1" value="10" aria-describedby="e-allow">
+  <p class="err" id="e-allow"></p>
   <label for="basis">Allowance is a percentage of</label>
   <select id="basis">
     <option value="bal">The balance on each reset date</option>
     <option value="orig">The original loan amount</option>
   </select>
   <label for="rsd">Allowance resets each year on <small>1 January at many lenders, the account anniversary at others</small></label>
-  <div class="row"><input id="rsd" type="number" inputmode="numeric" min="1" max="31" value="1" aria-label="Allowance resets each year on, day"><select id="rsm" aria-label="Allowance resets each year on, month"><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></div>
+  <div class="row"><input id="rsd" type="number" inputmode="numeric" min="1" max="31" value="1" aria-label="Allowance resets each year on, day" aria-describedby="e-rsd"><select id="rsm" aria-label="Allowance resets each year on, month"><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></div>
+  <p class="err" id="e-rsd"></p>
   <label for="prior">Already overpaid since the last reset (£) <small>counts against this allowance year</small></label>
   <input id="prior" type="number" inputmode="decimal" min="0" step="100" value="0">
   <label for="orig">Original loan (£)</label>
-  <input id="orig" type="number" inputmode="decimal" min="0" step="1000" value="250000">
+  <input id="orig" type="number" inputmode="decimal" min="0" step="1000" value="250000" aria-describedby="e-orig">
+  <p class="err" id="e-orig"></p>
   <label for="fixend">Fixed rate ends <small>the limit applies only until then</small></label>
   <input id="fixend" type="date">
 </form>
 
 <section>
-  <h2>Without overpaying</h2>
+  <p class="warn" id="need" hidden>Fix the highlighted mortgage details to see your results.</p>
+  <h2 id="baseh">Without overpaying</h2>
   <div class="basebox" id="basebox"></div>
   <div class="op">
     <h2>Your overpayments</h2>
@@ -62,8 +80,10 @@
     <label for="mon">Extra each month (£) <small id="monnote"></small></label>
     <div class="slide"><input id="monr" type="range" min="0" step="1" value="200" aria-label="Extra each month"><input id="mon" type="number" inputmode="decimal" min="0" step="10" value="200"></div>
     <label for="lump">One-off lump sum now (£)</label><input id="lump" type="number" inputmode="decimal" min="0" step="100" value="0">
+    <p class="lim cap" id="capnote"></p>
   </div>
   <p class="vh" id="sr" role="status"></p>
+  <div id="results">
   <h2>Your two options</h2>
   <p class="verdict" id="verdict"></p>
   <div class="tabs" role="tablist" aria-label="Overpayment options" id="tabs">
@@ -76,7 +96,8 @@
   <svg id="chart" role="img" aria-label="Balance over time: without overpaying, shortening the term, and lowering the payment"></svg>
   <div class="key" id="key"></div>
   <h2 class="spaced" id="yh">Year by year</h2>
-  <div class="scroll"><table id="tbl"></table></div>
+  <div class="scroll" tabindex="0" role="region" aria-labelledby="yh"><table id="tbl"></table></div>
+  </div>
   </div>
 </section>
 </div>
@@ -100,7 +121,7 @@
       <p>Going over the allowance during a fixed rate usually costs an <b>early repayment charge</b> on the excess, typically 1% to 5% depending on how many years are left.</p>
       <p>Overpayments usually can't be taken back, so keep an emergency fund first.</p></div>
   </div>
-  <p class="note">Check your own offer letter or ask your lender, as allowances and charges depend on the product. This calculator works interest out monthly at one rate for the whole term and treats the allowance as a percentage of either the balance at each reset date or the original loan, whichever you choose. For the part year before your next reset it uses today's balance, plus anything you say you've already overpaid since the last reset. After the fixed rate ends it assumes a variable rate with no limit at the same interest rate, so your lender's figures will differ a little. In “lower my payment” mode it recalculates the payment every month on the balance and months left, and scales back overpayments near the end so the term stays exactly the same. It's a guide, not financial advice.</p>
+  <p class="note">Check your own offer letter or ask your lender, as allowances and charges depend on the product. This calculator works interest out monthly at one rate for the whole term and treats the allowance as a percentage of either the balance at each reset date or the original loan, whichever you choose. For the part year before your next reset it uses today's balance, plus anything you say you've already overpaid since the last reset. After the fixed rate ends it assumes no limit and the same interest rate. If your monthly extra has stepped down to fit the allowance, it stays at the lower amount. In “lower my payment” mode it recalculates the payment every month on the balance and months left, and scales back overpayments near the end so the term stays exactly the same. It's a guide, not financial advice.</p>
 </section>
 </main>
 

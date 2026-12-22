@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs';
 // The page has no build step, so pull payment() and run() straight out of its script.
 const html = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 const src = html.slice(html.indexOf('function payment'), html.indexOf('window.__calc'));
-const { payment, run, paysBefore, nextReset, allowance } =
-  new Function(`${src}; return { payment, run, paysBefore, nextReset, allowance };`)();
+const { payment, run, paysBefore, nextReset, allowance, fit } =
+  new Function(`${src}; return { payment, run, paysBefore, nextReset, allowance, fit };`)();
 
 const P = 200000, RATE = 4.29, N = 300;
 const base = run(P, RATE, N, 0, 0);
@@ -61,15 +61,15 @@ test('already overpaid more than the allowance leaves no room', () => {
   const R = rules({ r0: 5, prior: 25000 });
   assert.equal(R.monMax(0), 0);
   assert.equal(R.lumpMax(0), 0);
-  assert.equal(rules({}).lumpMax(200), 17600);                         // £20,000 - 12 x £200
+  assert.equal(rules({ r0: 5 }).lumpMax(200), 19000);                  // £20,000 - 5 x £200
 });
 
-test('step-down cap keeps every row inside its allowance, and stops after the fixed rate', () => {
+test('step-down cap keeps every row inside its allowance, and never steps back up', () => {
   const R = rules({ fm: 31, r0: 3, stepWanted: true });
   const c = run(P, RATE, N, 1600, 0, 'term', R.capFor(0), 31, 3);
   c.years.slice(0, R.fy).forEach((y, k) => assert.ok(y.fix <= R.amt(y) + 0.5, `row ${k}`));
   assert.ok(c.years.slice(1, R.fy).some(y => y.ex < 1600), 'a later fixed-rate row steps down');
-  assert.equal(c.years[4].ex, 1600, 'full extra once the fixed rate has ended');
+  assert.equal(c.years[4].ex, c.years[3].ex, 'stays at the lower amount once the fixed rate has ended');
 });
 
 test('payments before a date count from next month on today\'s day', () => {
@@ -96,4 +96,47 @@ test('moving allowance-year boundaries changes rows, not results', () => {
   assert.deepEqual(shifted.years.slice(0, 4).map(y => y.m), [3, 15, 27, 39]);
   assert.equal(shifted.months, plain.months);
   assert.ok(Math.abs(shifted.interest - plain.interest) < 1e-6);
+});
+
+test('a lump sum paid before the reset uses this year\'s allowance, even with no payment left in it', () => {
+  // 22 December with a 1 January reset: next payment is 22 January
+  const { r0 } = nextReset(new Date(2026, 11, 22), 1, 0);
+  assert.equal(r0, 0);
+  assert.equal(rules({ r0 }).lumpMax(200), 20000);                     // January's extras use next year's allowance
+  assert.equal(rules({ r0, prior: 20000 }).lumpMax(0), 0);             // this year's allowance already used up
+  assert.equal(rules({ r0, prior: 20000, stepWanted: true }).monMax(0), 1666); // but next year's is untouched
+  const y = run(P, RATE, N, 200, 20000, 'term', null, 59, r0).years;
+  assert.deepEqual([y[0].over, y[0].interest, y[1].start, y[1].over], [20000, 0, 180000, 2400]);
+});
+
+test('a lump sum is still limited when the fixed rate ends before the next payment', () => {
+  assert.equal(rules({ fm: 0, fixedNow: true }).lumpMax(0), 20000);
+  assert.equal(rules({ fm: 0, fixedNow: true }).monMax(0), Infinity);
+});
+
+test('a big extra before a near reset does not come back after the fixed rate', () => {
+  const R = rules({ fm: 59, r0: 1, stepWanted: true });
+  assert.equal(R.monMax(0), 20000);
+  const c = run(P, RATE, N, 20000, 0, 'term', R.capFor(0), 59, 1);
+  assert.equal(c.months, 100);                                         // 8y 4m, not 5y 3m
+  c.years.slice(1).forEach((y, k) => assert.ok(y.ex <= c.years[k].ex, `row ${k + 1} never goes up`));
+});
+
+test('typing a new balance digit by digit gives the monthly extra back', () => {
+  const want = { mon: 200, lump: 0 };
+  const typed = [2, 25, 250, 2500, 25000, 250000].map(P => fit(want, rules({ P, r0: 0, stepWanted: true }), 'mon').mon);
+  assert.equal(typed[0], 0);
+  assert.equal(typed.at(-1), 200);
+  assert.deepEqual(want, { mon: 200, lump: 0 });
+});
+
+test('the amount edited last is the one that gives way', () => {
+  const R = rules({ r0: 5 });
+  assert.deepEqual(fit({ mon: 200, lump: 30000 }, R, 'lump'), { mon: 200, lump: 19000 });
+  assert.deepEqual(fit({ mon: 9000, lump: 19000 }, R, 'mon'), { mon: 200, lump: 19000 });
+});
+
+test('a lump sum as big as the balance clears the mortgage now', () => {
+  const t = run(P, RATE, N, 0, 500000);
+  assert.deepEqual([t.months, t.interest, t.years[0].over], [0, 0, P]);
 });

@@ -70,3 +70,8 @@ td.over{color:var(--acc2);font-weight:700}
 .steps p,.steps li{font-size:15px;margin:0 0 6px}
 .steps ul{padding-left:18px;margin:0}
 .note{font-size:13px;color:var(--mute);margin-top:16px}
+.err{font-size:14px;font-weight:600;color:var(--acc2);margin:4px 0 0}.err:empty,.cap:empty{display:none}
+[aria-invalid=true]{border:2px solid var(--acc2)}
+.cap{margin:10px 0 0;font-weight:600}
+[hidden]{display:none!important}
+.scroll:focus-visible{outline:3px solid var(--acc2);outline-offset:1px}
