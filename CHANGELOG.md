@@ -5,7 +5,7 @@ Versions follow [Semantic Versioning](https://semver.org/): the major number
 goes up when results or inputs change in a way you'd need to re-check, the
 minor number for new features, the patch number for fixes.
 
-## Unreleased
+## 1.1.1 - 2026-12-22
 
 ### Fixed
 - The Home and End keys jump to the first and last result tab.
