@@ -213,7 +213,7 @@ if (!$('fixend').value) { const d = new Date(); d.setFullYear(d.getFullYear() + 
 // Monthly payments left before the fixed rate ends, taking payments as due on today's day of the month from next month.
 // shortcut: assumes that payment day; a lender's own payment date may shift the count by one.
 function fixMonths() {
-  const v = $('fixend').value; if (!v) return 0;
+  const v = $('fixend').value; if (!v) return null;  // empty or half-typed: not known, not "ended"
   const [Y, M, D] = v.split('-').map(Number), t = new Date();
   return Math.max(0, (Y - t.getFullYear()) * 12 + (M - 1 - t.getMonth()) - (D > t.getDate() ? 0 : 1));
 }
@@ -233,7 +233,9 @@ let base, over, runs, mode = 'term';
 function draw(edited) {
   const P = num('bal'), r = num('rate'), n = Math.min(480, Math.round(num('yrs') * 12 + num('mos')));
   if (!P || !n) { $('big').innerHTML = '<p>Enter your balance and term.</p>'; return; }
-  const fixed = $('type').value === 'fixed', fm = fixMonths(), { next, r0 } = resetInfo();
+  const fixed = $('type').value === 'fixed', { next, r0 } = resetInfo();
+  // No end date yet: keep the limit on for the whole term rather than dropping it
+  const noEnd = fixMonths() === null, fm = noEnd ? n : fixMonths();
   // Rows are allowance years: row 0 runs to the next reset (a part year), then whole years
   const bs = k => k === 0 ? 0 : r0 ? r0 + 12 * (k - 1) : 12 * k;   // first payment of row k
   const nk = k => Math.max(0, Math.min(bs(k + 1), fm) - bs(k));     // fixed-rate payments in row k
@@ -291,7 +293,7 @@ function draw(edited) {
   const stepped = step ? run(P, r, n, num('mon'), num('lump'), 'term', capFor(num('lump')), fm, r0).years.slice(0, fy) : [];
   const low = stepped.reduce((m, y, k) => y.ex < m.ex - 0.5 ? { ex: y.ex, k } : m, { ex: num('mon'), k: 0 });
   $('monnote').textContent = limited ? (step ? 'until the allowance resets' : 'every month of the fixed rate') : '';
-  $('oplim').innerHTML = limited
+  $('oplim').innerHTML = (fixed && noEnd ? `<p class="lim warn"><b>Enter the date your fixed rate ends.</b> Until you do, the allowance limit applies for the whole term.</p>` : '') + (limited
     ? `<p class="lim">You can overpay without a charge up to your allowance (${pc}).</p>
       <div class="allow">
         <div><b>${gbp(A1)}</b><span>Allowance ${until}</span></div>
@@ -302,7 +304,7 @@ function draw(edited) {
       ${low.k > 0 ? `<p class="lim">Your monthly extra steps down as the allowance shrinks: ${gbp(num('mon'))} now, down to ${gbp(low.ex)} in the allowance year ${rowWhen(low.k)}. The table below shows each year's amount.</p>` : ''}
       ${tight.k > 0 ? `<p class="lim"><b>Why only ${gbp(mm)} a month?</b> The same monthly extra has to fit inside the allowance in every year of your fixed rate. Your allowance shrinks as the balance falls. Paying ${gbp(mm)} a month, in the allowance year ${rowWhen(tight.k)} it's down to ${gbp(tight.A)}, which is about ${gbp(tight.A / nk(tight.k))} a month${nk(tight.k) < 12 ? ` over the ${nk(tight.k)} months left on the fixed rate that year` : ''}.</p>` : ''}
       ${r0 && nk(0) ? `<p class="lim">Your allowance resets on ${mon3(next)}, so there are ${nk(0)} monthly payment${nk(0) > 1 ? 's' : ''} before then. ${pr ? `The ${gbp(pr)} you've already overpaid since the last reset is included.` : `If you've already overpaid since the last reset, enter it under your mortgage details so it's counted.`}</p>` : ''}`
-    : `<p class="lim">${fixed ? 'Your fixed rate has ended, so there is no overpayment limit.' : 'No overpayment limit on a tracker or variable rate.'}</p>`;
+    : `<p class="lim">${fixed ? 'Your fixed rate has ended, so there is no overpayment limit.' : 'No overpayment limit on a tracker or variable rate.'}</p>`);
   $('basebox').innerHTML = [['Monthly payment', gbp(base.pay)], ['Term left', dur(n)], ['Left to repay', gbp(P + base.interest)], ['Of which interest', gbp(base.interest)]]
     .map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('');
 
