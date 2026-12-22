@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 // The page has no build step, so pull payment() and run() straight out of its script.
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const src = html.slice(html.indexOf('function payment'), html.indexOf('window.__calc'));
-const { payment, run } = new Function(`${src}; return { payment, run };`)();
+const { payment, run, paysBefore, nextReset, allowance } =
+  new Function(`${src}; return { payment, run, paysBefore, nextReset, allowance };`)();
 
 const P = 200000, RATE = 4.29, N = 300;
 const base = run(P, RATE, N, 0, 0);
@@ -36,15 +37,47 @@ test('lower payment: term never changes, even with very large overpayments', () 
   assert.ok(Math.abs(l.years[0].pay - payment(180000, RATE / 1200, N)) < 1e-6);
 });
 
-test('per-year cap keeps fixed-rate overpayments inside a 10% allowance', () => {
-  const fm = 31, r0 = 3; // fixed for 31 payments, allowance resets after 3
-  const bs = k => (k === 0 ? 0 : r0 + 12 * (k - 1));
-  const nk = k => Math.max(0, Math.min(bs(k + 1), fm) - bs(k));
-  const cap = (y, k) => (bs(k) < fm ? (y.start * 0.1) / nk(k) : Infinity);
-  const c = run(P, RATE, N, 1600, 0, 'term', cap, fm, r0);
-  assert.deepEqual([0, 1, 2, 3].map(nk), [3, 12, 12, 4]);
-  c.years.slice(0, 4).forEach((y, k) => assert.ok(y.fix <= y.start * 0.1 + 0.5, `row ${k}`));
-  assert.ok(c.years[4].over > c.years[4].fix || c.years[4].fix === 0); // no cap after the fixed rate
+const rules = o => allowance({ P, rate: RATE, n: N, a: 0.1, fm: 59, r0: 0, ...o });
+
+test('allowance rows: part year to the reset, then whole years, cut at the fixed-rate end', () => {
+  const { nk, fy } = rules({ fm: 31, r0: 3 });
+  assert.deepEqual([0, 1, 2, 3, 4].map(nk), [3, 12, 12, 4, 0]);
+  assert.equal(fy, 4);
+  assert.equal(rules({ fm: 0 }).fy, 0);
+});
+
+test('monthly limit is the largest amount that fits every fixed-rate row', () => {
+  for (const o of [{}, { stepWanted: true }, { r0: 5, prior: 8000, stepWanted: true }, { origLoan: 250000 }]) {
+    const R = rules(o), max = R.monMax(0);
+    assert.ok(R.ok(max, 0), `fits at ${max}`);
+    assert.ok(!R.ok(max + 1, 0), `too much at ${max + 1}`);
+  }
+  assert.equal(rules({ stepWanted: true }).monMax(0), 1666);          // £20,000 / 12
+  assert.ok(rules({}).monMax(0) < 1666);                               // flat amount: later, smaller rows bind
+  assert.equal(rules({ r0: 5, prior: 8000, stepWanted: true }).monMax(0), 2400); // (£20,000 - £8,000) / 5
+});
+
+test('already overpaid more than the allowance leaves no room', () => {
+  const R = rules({ r0: 5, prior: 25000 });
+  assert.equal(R.monMax(0), 0);
+  assert.equal(R.lumpMax(0), 0);
+  assert.equal(rules({}).lumpMax(200), 17600);                         // £20,000 - 12 x £200
+});
+
+test('step-down cap keeps every row inside its allowance, and stops after the fixed rate', () => {
+  const R = rules({ fm: 31, r0: 3, stepWanted: true });
+  const c = run(P, RATE, N, 1600, 0, 'term', R.capFor(0), 31, 3);
+  c.years.slice(0, R.fy).forEach((y, k) => assert.ok(y.fix <= R.amt(y) + 0.5, `row ${k}`));
+  assert.ok(c.years.slice(1, R.fy).some(y => y.ex < 1600), 'a later fixed-rate row steps down');
+  assert.equal(c.years[4].ex, 1600, 'full extra once the fixed rate has ended');
+});
+
+test('payments before a date count from next month on today\'s day', () => {
+  const today = new Date(2026, 11, 22);
+  assert.equal(paysBefore(today, 2027, 3, 1), 2);    // 22 Jan, 22 Feb
+  assert.equal(paysBefore(today, 2027, 3, 25), 3);   // ... and 22 Mar
+  assert.equal(paysBefore(today, 2027, 1, 22), 0);   // a payment on the date itself doesn't count
+  assert.equal(paysBefore(today, 2026, 6, 1), 0);    // date in the past
 });
 
 test('moving allowance-year boundaries changes rows, not results', () => {
