@@ -137,6 +137,7 @@ function draw(edited) {
   $('mon').max = $('monr').max = limited ? mm : Math.max(3000, num('mon'));
   if (!limited) $('mon').removeAttribute('max');
   $('monr').value = num('mon');
+  $('monr').setAttribute('aria-valuetext', gbp(num('mon')) + ' a month');  // read as money, not a bare number
   limited ? ($('lump').max = lumpMax()) : $('lump').removeAttribute('max');
   const A1 = amt({ start: P }), used = pr + num('lump') + nk(0) * num('mon');
   // Which fixed-rate year has the least room? That year sets the monthly limit.
@@ -233,7 +234,12 @@ document.addEventListener('input', e => {
 });
 $('f').addEventListener('submit', e => e.preventDefault());
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[role=tab]'); if (b) { mode = b.dataset.m; draw(); } });
-$('tabs').addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { mode = mode === 'term' ? 'pay' : 'term'; draw(); $('tab-' + mode).focus(); } });
+$('tabs').addEventListener('keydown', e => {
+  const to = { Home: 'term', End: 'pay', ArrowLeft: mode === 'term' ? 'pay' : 'term', ArrowRight: mode === 'term' ? 'pay' : 'term' }[e.key];
+  if (!to) return;
+  e.preventDefault();  // Home/End would otherwise scroll the page
+  mode = to; draw(); $('tab-' + mode).focus();
+});
 const ro = new ResizeObserver(chart); ro.observe($('chart'));
 draw();
 }

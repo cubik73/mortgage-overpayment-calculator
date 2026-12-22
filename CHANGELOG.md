@@ -5,6 +5,13 @@ Versions follow [Semantic Versioning](https://semver.org/): the major number
 goes up when results or inputs change in a way you'd need to re-check, the
 minor number for new features, the patch number for fixes.
 
+## Unreleased
+
+### Fixed
+- The Home and End keys jump to the first and last result tab.
+- Screen readers read the monthly overpayment slider as money, for example
+  "£200 a month", instead of a bare number.
+
 ## 1.1.0 - 2026-12-22
 
 ### Added
