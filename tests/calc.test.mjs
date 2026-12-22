@@ -1,10 +1,10 @@
-// Checks the repayment maths in index.html. Run with: node --test
+// Checks the repayment maths in js/app.js. Run with: node --test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 // The page has no build step, so pull payment() and run() straight out of its script.
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 const src = html.slice(html.indexOf('function payment'), html.indexOf('window.__calc'));
 const { payment, run, paysBefore, nextReset, allowance } =
   new Function(`${src}; return { payment, run, paysBefore, nextReset, allowance };`)();

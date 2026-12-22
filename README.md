@@ -30,10 +30,17 @@ Open `index.html` in a browser. There's nothing to install or build.
 
 ## How it works
 
-Everything is in `index.html`: plain HTML, CSS and JavaScript, with no
-libraries. The only thing it loads from outside is the Google font.
+Plain HTML, CSS and JavaScript, with no libraries and no build step. The only
+thing it loads from outside is the Google font.
 
-The calculations are plain functions near the top of the script:
+| File | What's in it |
+|---|---|
+| `index.html` | The page: form, results and the how-to guide |
+| `css/style.css` | All the styles, with light and dark themes |
+| `js/app.js` | The calculations and everything that updates the page |
+| `js/restore.js` | Puts typed values back when the page is reloaded inside Claude's artifact viewer; does nothing elsewhere |
+
+The calculations are plain functions near the top of `js/app.js`:
 
 | Function | What it does |
 |---|---|
@@ -53,7 +60,7 @@ node --test
 ```
 
 The tests in `tests/calc.test.mjs` read the functions straight out of
-`index.html`. They find them by text, between `function payment` and
+`js/app.js`. They find them by text, between `function payment` and
 `window.__calc`, so keep those two markers if you move code around.
 
 ## Known limits
