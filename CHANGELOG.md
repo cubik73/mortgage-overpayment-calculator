@@ -5,7 +5,7 @@ Versions follow [Semantic Versioning](https://semver.org/): the major number
 goes up when results or inputs change in a way you'd need to re-check, the
 minor number for new features, the patch number for fixes.
 
-## Unreleased
+## 2.0.0 - 2026-12-22
 
 Some results change. Re-check anything worked out in the weeks before an
 allowance reset, or with a monthly extra that steps down.
