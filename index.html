@@ -202,7 +202,46 @@ function run(P, annual, n, extra, lump, mode = 'term', cap = null, fm = 0, r0 = 
   }
   return { pay: years[0]?.pay ?? pay, months: m, interest, years, tapered };
 }
-window.__calc = { payment, run };
+// Monthly payments due before day D of month M (1-12) in year Y, taking payments as due on
+// today's day of the month from next month.
+// shortcut: assumes that payment day; a lender's own payment date may shift the count by one.
+function paysBefore(today, Y, M, D) {
+  return Math.max(0, (Y - today.getFullYear()) * 12 + (M - 1 - today.getMonth()) - (D > today.getDate() ? 0 : 1));
+}
+
+// Next allowance reset after today (day D, month index M 0-11), and how many payments fall before it
+function nextReset(today, D, M) {
+  const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  let next = new Date(t0.getFullYear(), M, D);
+  if (next <= t0) next = new Date(t0.getFullYear() + 1, M, D);
+  return { next, r0: paysBefore(t0, next.getFullYear(), next.getMonth() + 1, next.getDate()) };
+}
+
+// Fixed-rate allowance rules. Rows are allowance years: row 0 runs to the next reset (a part year
+// when r0 > 0), then whole years. fm = payments left on the fixed rate, a = allowance as a fraction,
+// origLoan = the original loan when the allowance is based on it (else null), prior = already
+// overpaid this allowance year, stepWanted = let the monthly extra step down in later years.
+function allowance({ P, rate, n, fm, r0, a, origLoan = null, prior = 0, stepWanted = false }) {
+  const bs = k => k === 0 ? 0 : r0 ? r0 + 12 * (k - 1) : 12 * k;   // first payment of row k
+  const nk = k => Math.max(0, Math.min(bs(k + 1), fm) - bs(k));     // fixed-rate payments in row k
+  let fy = 0; while (bs(fy) < fm) fy++;                              // rows that touch the fixed rate
+  const amt = y => (origLoan ?? y.start) * a;                        // row allowance in £
+  const step = stepWanted && fy > 0;
+  // With step on, only row 0 uses the amount typed; later rows' extra drops to fit their allowance
+  const capFor = l => step ? (y, k) => bs(k) < fm ? (amt(y) - (k ? 0 : l + prior)) / nk(k) : Infinity : null;
+  // ok: every fixed-rate row's overpayments fit in that row's allowance
+  const ok = (mo, l) => run(P, rate, n, mo, l, 'term', capFor(l), fm, r0).years.slice(0, fy)
+    .every((y, k) => (k ? 0 : l + prior) + nk(k) * (step && k ? y.ex : mo) <= amt(y) + 0.5);
+  // Largest whole-pound value that still fits (more overpaying never makes room, so bisection works)
+  const most = (test, hi) => { if (!test(0)) return 0; let lo = 0; hi += 1;
+    for (let k = 0; k < 24; k++) { const mid = (lo + hi) / 2; test(mid) ? lo = mid : hi = mid; } return Math.floor(lo); };
+  const A0 = amt({ start: P });
+  return { bs, nk, fy, amt, step, capFor, ok,
+    monMax: lump => most(c => ok(c, lump), A0 / Math.max(1, nk(0))),
+    lumpMax: mon => most(c => ok(mon, c), A0) };
+}
+
+window.__calc = { payment, run, paysBefore, nextReset, allowance };
 
 const num = id => Math.max(0, parseFloat($(id).value) || 0);
 
@@ -210,23 +249,14 @@ const num = id => Math.max(0, parseFloat($(id).value) || 0);
 // Local date as yyyy-mm-dd (not toISOString, which is UTC)
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 if (!$('fixend').value) { const d = new Date(); d.setFullYear(d.getFullYear() + 5); $('fixend').value = ymd(d); }
-// Monthly payments left before the fixed rate ends, taking payments as due on today's day of the month from next month.
-// shortcut: assumes that payment day; a lender's own payment date may shift the count by one.
+// Payments left before the fixed rate ends
 function fixMonths() {
   const v = $('fixend').value; if (!v) return null;  // empty or half-typed: not known, not "ended"
-  const [Y, M, D] = v.split('-').map(Number), t = new Date();
-  return Math.max(0, (Y - t.getFullYear()) * 12 + (M - 1 - t.getMonth()) - (D > t.getDate() ? 0 : 1));
+  const [Y, M, D] = v.split('-').map(Number);
+  return paysBefore(new Date(), Y, M, D);
 }
 
-// Next allowance reset after today, and how many monthly payments fall before it (same payment-day assumption as above)
-function resetInfo() {
-  const t = new Date(), today = new Date(t.getFullYear(), t.getMonth(), t.getDate());
-  const D = Math.min(31, Math.max(1, Math.round(num('rsd')) || 1)), M = +$('rsm').value - 1;
-  let next = new Date(t.getFullYear(), M, D);
-  if (next <= today) next = new Date(t.getFullYear() + 1, M, D);
-  const r0 = (next.getFullYear() - t.getFullYear()) * 12 + next.getMonth() - t.getMonth() - (next.getDate() > t.getDate() ? 0 : 1);
-  return { next, r0: Math.max(0, r0) };
-}
+const resetInfo = () => nextReset(new Date(), Math.min(31, Math.max(1, Math.round(num('rsd')) || 1)), +$('rsm').value - 1);
 const mon3 = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 let base, over, runs, mode = 'term';
@@ -236,40 +266,26 @@ function draw(edited) {
   const fixed = $('type').value === 'fixed', { next, r0 } = resetInfo();
   // No end date yet: keep the limit on for the whole term rather than dropping it
   const noEnd = fixMonths() === null, fm = noEnd ? n : fixMonths();
-  // Rows are allowance years: row 0 runs to the next reset (a part year), then whole years
-  const bs = k => k === 0 ? 0 : r0 ? r0 + 12 * (k - 1) : 12 * k;   // first payment of row k
-  const nk = k => Math.max(0, Math.min(bs(k + 1), fm) - bs(k));     // fixed-rate payments in row k
-  let fy = 0; while (bs(fy) < fm) fy++;                              // rows that touch the fixed rate
+  const orig = $('basis').value === 'orig';
+  // Past overpayments only matter if a payment falls before the next reset
+  const pr = fixed && r0 ? num('prior') : 0;
+  const a = num('allow') / 100, pc = num('allow') + '%' + (orig ? ' of the original loan' : '');
+  const { bs, nk, fy, amt, step: stepOn, capFor, ok, monMax: monMaxFor, lumpMax: lumpMaxFor } =
+    allowance({ P, rate: r, n, fm, r0, a, origLoan: orig ? num('orig') : null, prior: pr, stepWanted: fixed && $('step').checked });
   const rowDate = k => { const d = new Date(next); d.setFullYear(next.getFullYear() + k - (r0 ? 1 : 0)); return d; };
   const rowName = k => r0 && k === 0 ? 'Now' : 'From ' + mon3(rowDate(k));
   const rowWhen = k => r0 && k === 0 ? 'now' : 'from ' + mon3(rowDate(k));   // same, mid-sentence
   const until = r0 ? 'before ' + mon3(next) : 'this year';
-  const orig = $('basis').value === 'orig';
   $('fixend').disabled = $('allow').disabled = $('basis').disabled = $('rsd').disabled = $('rsm').disabled = !fixed;
-  // Past overpayments only matter if a payment falls before the next reset
   $('prior').disabled = !fixed || !r0;
-  const pr = fixed && r0 ? num('prior') : 0;
   $('orig').disabled = !fixed || !orig;
-  const a = num('allow') / 100, pc = num('allow') + '%' + (orig ? ' of the original loan' : '');
-  const amt = y => (orig ? num('orig') : y.start) * a;  // yearly allowance in £
   const lim = k => fixed && bs(k) < fm;
   base = run(P, r, n, 0, 0, 'term', null, 0, r0);
 
-  // Keep overpayments inside the allowance for every year of the fixed rate.
-  // Allowance can depend on the balance, which depends on the overpayments, so iterate a few times.
+  // Keep overpayments inside the allowance for every fixed-rate row
   const limited = fixed && fy > 0, set = (id, v) => { $(id).value = Math.max(0, Math.floor(v)); };
-  // ok: every fixed-rate year's overpayments fit in that year's allowance
-  // step: the monthly extra may drop in later fixed years to fit that year's allowance; only this year's amount is what you enter
   $('step').disabled = !limited;
-  const step = limited && $('step').checked;
-  const capFor = l => step ? (y, k) => bs(k) < fm ? (amt(y) - (k ? 0 : l + pr)) / nk(k) : Infinity : null;
-  const ok = (mo, l) => run(P, r, n, mo, l, 'term', capFor(l), fm, r0).years.slice(0, fy).every((y, k) => (k ? 0 : l + pr) + nk(k) * (step && k ? y.ex : mo) <= amt(y) + 0.5);
-  // Largest whole-pound value for one field that still fits (more overpaying never makes room, so bisection works)
-  const most = (test, hi) => { if (!test(0)) return 0; let lo = 0; hi += 1;
-    for (let k = 0; k < 24; k++) { const mid = (lo + hi) / 2; test(mid) ? lo = mid : hi = mid; } return Math.floor(lo); };
-  const A0 = amt({ start: P });
-  const monMax = () => most(c => ok(c, num('lump')), A0 / Math.max(1, nk(0)));
-  const lumpMax = () => most(c => ok(num('mon'), c), A0);
+  const step = stepOn, monMax = () => monMaxFor(num('lump')), lumpMax = () => lumpMaxFor(num('mon'));
   if (edited === 'monr') $('mon').value = $('monr').value;
   if (limited) {
     if (edited === 'lump') { if (num('lump') > lumpMax()) set('lump', lumpMax()); }
