@@ -11,6 +11,16 @@ minor number for new features, the patch number for fixes.
 - A line under the introduction saying the page is for illustrative purposes
   only and is not financial advice, so it's seen before using the calculator.
 
+### Fixed
+- Text fields and dropdowns have clearly visible edges in both light and dark
+  themes, so they're easier to find for people with low vision.
+- Screen readers now hear when an amount is cut back to the allowance limit,
+  when the fixed-rate end date is missing, and when overpayments go over the
+  allowance, followed by the key result once typing pauses. They no longer
+  re-read the whole results card on every keystroke.
+- The allowance reset day and month fields can be selected by voice control
+  using the words shown on screen.
+
 ## 1.0.0 - 2026-12-22
 
 First release.
