@@ -14,7 +14,9 @@ It's a guide, not financial advice. Check your offer letter or ask your lender.
 
 ## Use it
 
-Open `index.html` in a browser. There's nothing to install or build.
+**Live:** https://cubik73.github.io/mortgage-overpayment-calculator/
+
+Or open `index.html` in a browser. There's nothing to install or build.
 
 1. **Your mortgage:** balance, interest rate, and the term left (years and
    months, or payments left).
