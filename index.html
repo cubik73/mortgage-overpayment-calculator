@@ -63,6 +63,7 @@
     <div class="slide"><input id="monr" type="range" min="0" step="1" value="200" aria-label="Extra each month"><input id="mon" type="number" inputmode="decimal" min="0" step="10" value="200"></div>
     <label for="lump">One-off lump sum now (£)</label><input id="lump" type="number" inputmode="decimal" min="0" step="100" value="0">
   </div>
+  <p class="vh" id="sr" role="status"></p>
   <h2>Your two options</h2>
   <p class="verdict" id="verdict"></p>
   <div class="tabs" role="tablist" aria-label="Overpayment options" id="tabs">
@@ -70,7 +71,7 @@
     <button type="button" role="tab" id="tab-pay" data-m="pay" aria-controls="panel">Lower my payment</button>
   </div>
   <div class="panel" id="panel" role="tabpanel">
-  <div class="cmp" id="big" aria-live="polite"></div>
+  <div class="cmp" id="big"></div>
   <div id="msg"></div>
   <svg id="chart" role="img" aria-label="Balance over time: without overpaying, shortening the term, and lowering the payment"></svg>
   <div class="key" id="key"></div>

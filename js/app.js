@@ -91,6 +91,9 @@ const resetInfo = () => nextReset(new Date(), Math.min(31, Math.max(1, Math.roun
 const mon3 = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 let base, over, runs, mode = 'term';
+// Screen-reader status line: changes are queued and read once typing pauses, not on every keystroke
+let queue = [], result = '', sayTimer, said = { warn: '', noEnd: false };
+const say = () => { $('sr').textContent = [...new Set(queue), result].filter(Boolean).join(' '); queue = []; result = ''; };
 function draw(edited) {
   const P = num('bal'), r = num('rate'), n = Math.min(480, Math.round(num('yrs') * 12 + num('mos')));
   if (!P || !n) { $('big').innerHTML = '<p>Enter your balance and term.</p>'; return; }
@@ -118,6 +121,7 @@ function draw(edited) {
   $('step').disabled = !limited;
   const step = stepOn, monMax = () => monMaxFor(num('lump')), lumpMax = () => lumpMaxFor(num('mon'));
   if (edited === 'monr') $('mon').value = $('monr').value;
+  const before = { mon: num('mon'), lump: num('lump') };
   if (limited) {
     if (edited === 'lump') { if (num('lump') > lumpMax()) set('lump', lumpMax()); }
     else if (edited === 'mon' || edited === 'monr') { if (num('mon') > monMax()) set('mon', monMax()); }
@@ -127,6 +131,8 @@ function draw(edited) {
       if (!ok(num('mon'), num('lump'))) set('lump', lumpMax());
     }
   }
+  if (num('mon') < before.mon) queue.push(`Extra each month limited to ${gbp(num('mon'))}, the most allowed without a charge.`);
+  if (num('lump') < before.lump) queue.push(`Lump sum limited to ${gbp(num('lump'))}, the most allowed without a charge.`);
   const mm = limited ? monMax() : Infinity;
   $('mon').max = $('monr').max = limited ? mm : Math.max(3000, num('mon'));
   if (!limited) $('mon').removeAttribute('max');
@@ -188,6 +194,14 @@ function draw(edited) {
 
   $('tbl').innerHTML = '<tr><th>Allowance year</th><th>Allowance</th><th>Extra a month</th><th>Overpaid</th><th>Monthly payment</th><th>Interest</th><th>Balance at end</th></tr>' +
     over.years.map((y, k) => `<tr><td>${rowName(k)}</td><td>${lim(k) ? gbp(amt(y)) : 'No limit'}</td><td>${gbp(y.ex)}</td><td class="${lim(k) && y.fix + (k ? 0 : pr) > amt(y) + 0.5 ? 'over' : ''}">${gbp(y.over)}</td><td>${gbp(y.pay)}</td><td>${gbp(y.interest)}</td><td>${gbp(y.end)}</td></tr>`).join('');
+  const warn = $('msg').textContent, askDate = fixed && noEnd;
+  if (askDate && !said.noEnd) queue.push('Enter the date your fixed rate ends.');
+  if (warn && warn !== said.warn) queue.push(warn);
+  said = { warn, noEnd: askDate };
+  if (edited) { const ny = over.years[1] ?? over.years[0], saving = gbp(base.interest - over.interest);
+    result = mode === 'term' ? `Shorten my term: saves ${saving} in interest, new term ${dur(over.months)}.`
+      : `Lower my payment: saves ${saving} in interest, monthly payment ${gbp(ny.pay)} ${over.years[1] ? rowWhen(1) : 'now'}.`; }
+  if (edited || queue.length) { clearTimeout(sayTimer); sayTimer = setTimeout(say, 800); }
   chart();
 }
 
