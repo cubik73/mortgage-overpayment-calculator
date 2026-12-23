@@ -5,6 +5,17 @@ Versions follow [Semantic Versioning](https://semver.org/): the major number
 goes up when results or inputs change in a way you'd need to re-check, the
 minor number for new features, the patch number for fixes.
 
+## Unreleased
+
+### Added
+- An optional rate for after your fixed rate ends. Leave it blank and results
+  are the same as before. Fill it in and the payments, interest, savings and
+  year-by-year table all use the new rate from that date.
+
+### Changed
+- "Rate type" is now "Overpayment limit", with "Yearly overpayment limit" or
+  "No overpayment limit", because some trackers have a yearly limit too.
+
 ## 2.0.0 - 2026-12-22
 
 Some results change. Re-check anything worked out in the weeks before an

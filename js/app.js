@@ -15,8 +15,12 @@ function payment(P, i, n) { return n <= 0 ? P : i === 0 ? P / n : P * i / (1 - (
 // r0 = payments before the next allowance reset. Row 0 runs from today to that reset and takes the lump sum;
 // it can hold no payments at all (r0 = 0). Later rows are 12 months each. r0 = null gives plain 12-month rows.
 // fixedNow = is the fixed rate still running today (so the lump sum counts towards y.fix)?
-function run(P, annual, n, extra, lump, mode = 'term', cap = null, fm = 0, r0 = null, fixedNow = fm > 0) {
-  const i = annual / 100 / 12, keep = mode === 'pay';
+// after = the yearly rate once those fm payments are made; null keeps the same rate all the way.
+// When the rate changes, the lender works out a new payment. In mode 'term' that's the payment you'd have had
+// without overpaying, so "keep paying the normal amount" still holds and the term never gets longer.
+function run(P, annual, n, extra, lump, mode = 'term', cap = null, fm = 0, r0 = null, fixedNow = fm > 0, after = null) {
+  const i1 = annual / 1200, i2 = after === null ? i1 : after / 1200, keep = mode === 'pay';
+  let i = fm > 0 ? i1 : i2, pay2 = null;
   let pay = payment(P, i, n);
   let b = P, m = 0, interest = 0, years = [], y = null, tapered = 0, ex = extra;
   const row = () => { y = { start: b, over: 0, fix: 0, interest: 0, ex: 0, pay, end: b, m }; years.push(y); };
@@ -27,6 +31,12 @@ function run(P, annual, n, extra, lump, mode = 'term', cap = null, fm = 0, r0 = 
   while (keep ? m < n : b > 0.005 && m < 1200) {
     if (r0 === null ? m && m % 12 === 0 : m >= r0 && (m - r0) % 12 === 0) row();
     const k = n - m;
+    if (m === fm && i !== i2) {
+      // Balance at this point without any overpayments
+      const g = (1 + i) ** m, usual = i ? P * g - payment(P, i, n) * (g - 1) / i : P - payment(P, i, n) * m;
+      i = i2; pay2 = pay = payment(keep ? b : usual, i, k);
+      if (m > y.m) y.pay2 = pay;
+    }
     if (keep) pay = payment(b, i, k);
     if (m === y.m) { if (cap) ex = Math.max(0, Math.min(ex, cap(y, years.length - 1))); y.ex = ex; y.pay = pay; }
     const int = b * i; interest += int; y.interest += int; b += int;
@@ -35,7 +45,7 @@ function run(P, annual, n, extra, lump, mode = 'term', cap = null, fm = 0, r0 = 
     y.end = b; m++; y.last = m;
   }
   years.forEach(y => { y.m = y.last ?? y.m; delete y.last; });
-  return { pay: years[0].pay, months: m, interest, years, tapered };
+  return { pay: years[0].pay, pay2, months: m, interest, years, tapered };
 }
 // Monthly payments due before day D of month M (1-12) in year Y, taking payments as due on
 // today's day of the month from next month.
@@ -123,6 +133,7 @@ function problems() {
   const n = Math.round(num('yrs') * 12 + num('mos')), fixed = $('type').value === 'fixed';
   if (!(raw('bal') > 0)) bad.bal = 'Enter the balance you still owe, more than £0.';
   if (!(raw('rate') >= 0)) bad.rate = 'Enter your interest rate, 0 or more.';
+  if (fixed && raw('rate2') < 0) bad.rate2 = 'Enter a rate of 0 or more, or leave it blank.';
   if (raw('yrs') < 0 || raw('mos') < 0 || raw('pays') < 0 || !n) bad.pays = 'Enter the time left on your mortgage.';
   else if (n > 480) bad.pays = 'Enter 480 payments (40 years) or fewer.';
   if (fixed && !(raw('rsd') >= 1 && raw('rsd') <= 31 && Number.isInteger(raw('rsd')))) bad.rsd = 'Enter a day from 1 to 31.';
@@ -139,13 +150,14 @@ const say = () => {
 };
 function draw(edited) {
   const bad = problems(), need = Object.values(bad).join(' ');
-  for (const id of ['bal', 'rate', 'pays', 'rsd', 'allow', 'orig']) {
+  for (const id of ['bal', 'rate', 'pays', 'rsd', 'allow', 'orig', 'rate2']) {
     $('e-' + id).textContent = bad[id] ?? '';
     $(id).toggleAttribute('aria-invalid', false);
     if (bad[id]) $(id).setAttribute('aria-invalid', 'true');
   }
   const fixed = $('type').value === 'fixed';
   $('fixend').disabled = $('allow').disabled = $('basis').disabled = $('rsd').disabled = $('rsm').disabled = $('prior').disabled = !fixed;
+  $('rate2').disabled = !fixed || ($('fixend').value !== '' && $('fixend').value <= ymd(new Date()));  // nothing to change once it has ended
   $('orig').disabled = !fixed || $('basis').value !== 'orig';
   // Never leave old results next to details they don't belong to
   $('need').hidden = !need; $('baseh').hidden = $('basebox').hidden = $('oplim').hidden = $('results').hidden = !!need;
@@ -165,6 +177,9 @@ function draw(edited) {
   const noEnd = fixMonths() === null, fm = noEnd ? n : fixMonths();
   // The fixed rate can still be running today with no payments left on it
   const fixedNow = fixed && (noEnd || $('fixend').value > ymd(new Date()));
+  // Rate once the fixed rate ends: blank means the same rate
+  const after = fixedNow && !noEnd && $('rate2').value.trim() !== '' && num('rate2') !== r ? num('rate2') : null;
+  const fixEnd = noEnd ? '' : mon3(new Date($('fixend').value + 'T00:00'));
   const orig = $('basis').value === 'orig';
   const pr = fixed ? num('prior') : 0;
   const a = num('allow') / 100, pc = num('allow') + '%' + (orig ? ' of the original loan' : '');
@@ -175,7 +190,7 @@ function draw(edited) {
   const rowWhen = k => k ? 'from ' + mon3(rowDate(k)) : 'now';   // same, mid-sentence
   const until = 'before ' + mon3(next);
   const lim = k => fixed && k < fy;
-  base = run(P, r, n, 0, 0, 'term', null, 0, r0);
+  base = run(P, r, n, 0, 0, 'term', null, after === null ? 0 : fm, r0, fixedNow, after);
 
   // Keep overpayments inside the allowance for every fixed-rate row
   const limited = fixed && fy > 0;
@@ -218,38 +233,41 @@ function draw(edited) {
       ${low.k > 0 ? `<p class="lim">Your monthly extra steps down as the allowance shrinks: ${gbp(eff.mon)} to start with, down to ${gbp(low.ex)} in the allowance year ${rowWhen(low.k)}. It stays at the lower amount after your fixed rate ends. The table below shows each year's amount.</p>` : ''}
       ${tight.k > first ? `<p class="lim"><b>Why only ${gbp(mm)} a month?</b> The same monthly extra has to fit inside the allowance in every year of your fixed rate. Your allowance shrinks as the balance falls. Paying ${gbp(mm)} a month, in the allowance year ${rowWhen(tight.k)} it's down to ${gbp(tight.A)}, which is about ${gbp(tight.A / nk(tight.k))} a month${nk(tight.k) < 12 ? ` over the ${nk(tight.k)} months left on the fixed rate that year` : ''}.</p>` : ''}
       <p class="lim">Your allowance resets on ${mon3(next)}, ${r0 ? `so there ${r0 > 1 ? `are ${r0} monthly payments` : 'is 1 monthly payment'} before then.` : 'before your next monthly payment. A lump sum paid now counts against the current allowance, and your monthly extra against the next one.'} ${pr ? `The ${gbp(pr)} you've already overpaid since the last reset is included.` : `If you've already overpaid since the last reset, enter it under your mortgage details so it's counted.`}</p>`
-    : `<p class="lim">${fixed ? 'Your fixed rate has ended, so there is no overpayment limit.' : 'No overpayment limit on a tracker or variable rate.'}</p>`);
-  $('basebox').innerHTML = [['Monthly payment', gbp(base.pay)], ['Term left', dur(n)], ['Left to repay', gbp(P + base.interest)], ['Of which interest', gbp(base.interest)]]
+    : `<p class="lim">${fixed ? 'Your fixed rate has ended, so there is no overpayment limit.' : 'No overpayment limit on your mortgage.'}</p>`);
+  $('basebox').innerHTML = [['Monthly payment' + (base.pay2 ? ' until ' + fixEnd : ''), gbp(base.pay)], ...(base.pay2 ? [['Monthly payment after that', gbp(base.pay2)]] : []), ['Term left', dur(n)], ['Left to repay', gbp(P + base.interest)], ['Of which interest', gbp(base.interest)]]
     .map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('');
 
   const cp = capFor(eff.lump);
-  runs = { term: run(P, r, n, eff.mon, eff.lump, 'term', cp, fm, r0, fixedNow), pay: run(P, r, n, eff.mon, eff.lump, 'pay', cp, fm, r0, fixedNow) };
+  runs = { term: run(P, r, n, eff.mon, eff.lump, 'term', cp, fm, r0, fixedNow, after), pay: run(P, r, n, eff.mon, eff.lump, 'pay', cp, fm, r0, fixedNow, after) };
   over = runs[mode];
   // Which row's payment to quote when lowering it: after a year of monthly extras, or straight after a lump sum
   let q = first; while (eff.mon && bs(q) < 12 && runs.pay.years[q + 1]) q++;
   q = Math.min(q, runs.pay.years.length - 1);
-  const rateNote = fixed && fy ? `Assumes ${r}% for the whole term. Your rate will probably change when the fixed rate ends${noEnd ? '' : ' on ' + mon3(new Date($('fixend').value + 'T00:00'))}, and so will the saving.`
+  const rateNote = after !== null ? `Assumes ${r}% until ${fixEnd}, then ${after}% for the rest of the term.`
+    : fixed && fy ? `Assumes ${r}% for the whole term. Your rate will probably change when the fixed rate ends${noEnd ? '' : ' on ' + fixEnd}, and so will the saving.${noEnd ? '' : ' Add the rate you expect after that to your mortgage details.'}`
     : `Assumes your rate stays at ${r}% for the whole term.`;
   const card = (k, title, sub) => {
-    const o = runs[k], ny = runs.pay.years[q], nx = ny.pay, cut = base.months - o.months;
+    const o = runs[k], ny = runs.pay.years[q], nx = ny.pay, cut = base.months - o.months, was = k === 'term' ? base.pay : base.years[q].pay;
+    const then = o.pay2 && (k === 'term' || bs(q) < fm) ? o.pay2 : null, til = then ? ' until ' + fixEnd : '';
     return `<div class="card"><div><h3>${title}</h3><p class="sub">${sub}</p>
       <b class="hero">${gbp(base.interest - o.interest)}</b><span class="sub">interest saved</span>
       <p class="tag">${rateNote}</p>
       ${o.tapered > 1 ? `<p class="tag">Overpayments taper off near the end, so they never clear the mortgage early.</p>` : ''}</div>
       <dl><dt>New term</dt><dd>${o.months ? dur(o.months) : 'Paid off now'}</dd>
       <dt>Comes off term</dt><dd>${dur(cut)}</dd>
-      <dt>${k === 'term' ? 'Monthly payment' : 'Payment ' + rowWhen(q)}</dt><dd>${gbp(k === 'term' ? o.pay : nx)}</dd>
-      <dt>With monthly overpayment${k === 'term' && low.k ? ` until ${mon3(rowDate(first + 1))}` : ''}</dt><dd>${gbp(k === 'term' ? o.pay + eff.mon : nx + ny.ex)}</dd>
-      <dt class="was">Payment without overpaying</dt><dd class="was plain">${gbp(base.pay)}</dd>
+      <dt>${k === 'term' ? 'Monthly payment' + til : 'Payment ' + rowWhen(q)}</dt><dd>${gbp(k === 'term' ? o.pay : nx)}</dd>
+      <dt>With monthly overpayment${k === 'term' && low.k ? ` until ${mon3(rowDate(first + 1))}` : k === 'term' ? til : ''}</dt><dd>${gbp(k === 'term' ? o.pay + eff.mon : nx + ny.ex)}</dd>
+      <dt class="was">Payment without overpaying</dt><dd class="was plain">${gbp(was)}</dd>
+      ${then ? `<dt>Payment after ${fixEnd}</dt><dd>${gbp(then)}</dd>${k === 'pay' ? `<dt class="was">Without overpaying, after ${fixEnd}</dt><dd class="was plain">${gbp(base.pay2)}</dd>` : ''}` : ''}
       <dt>Total interest</dt><dd>${gbp(o.interest)}</dd>
       <dt>Total paid</dt><dd>${gbp(P + o.interest)}</dd>
       <dt class="was">Total paid without overpaying</dt><dd class="was">${gbp(P + base.interest)}</dd></dl>
       </div>`;
   };
-  $('big').innerHTML = mode === 'term' ? card('term', 'Shorten my term', 'Payment stays the same') : card('pay', 'Lower my payment', 'Same term, recalculated monthly');
+  $('big').innerHTML = mode === 'term' ? card('term', 'Shorten my term', base.pay2 ? 'Same payments as without overpaying' : 'Payment stays the same') : card('pay', 'Lower my payment', 'Same term, recalculated monthly');
   $('tabs').querySelectorAll('[role=tab]').forEach(t => { const on = t.dataset.m === mode; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; });
   $('panel').setAttribute('aria-labelledby', 'tab-' + mode);
-  const T = runs.term, Y = runs.pay, d = Y.interest - T.interest, freed = base.pay - Y.years[q].pay, extraThen = Y.years[q].ex;
+  const T = runs.term, Y = runs.pay, d = Y.interest - T.interest, freed = base.years[q].pay - Y.years[q].pay, extraThen = Y.years[q].ex;
   $('verdict').innerHTML = !T.months ? 'The lump sum clears your mortgage straight away.' : eff.mon || eff.lump
     ? `${d > 0.5 ? `Shortening the term saves <b>${gbp(d)} more</b> in interest.` : 'Both options cost the same in interest.'} Lowering the payment instead cuts your normal payment by <b>${gbp(freed)} a month</b> ${rowWhen(q)}${extraThen >= 1 ? `, while you keep paying ${gbp(extraThen)} extra` : ''}.`
     : 'Add an overpayment to compare the two.';
@@ -260,7 +278,7 @@ function draw(edited) {
     : '';
 
   $('tbl').innerHTML = '<tr><th>Allowance year</th><th>Allowance</th><th>Extra a month</th><th>Overpaid</th><th>Monthly payment</th><th>Interest</th><th>Balance at end</th></tr>' +
-    over.years.map((y, k) => !k && !r0 && !eff.lump && !pr ? '' : `<tr><td>${rowName(k)}</td><td>${lim(k) ? gbp(amt(y)) : 'No limit'}</td><td>${k || r0 ? gbp(y.ex) : '-'}</td><td class="${lim(k) && y.fix + (k ? 0 : pr) > amt(y) + 0.5 ? 'over' : ''}">${gbp(y.over)}</td><td>${k || r0 ? gbp(y.pay) : '-'}</td><td>${gbp(y.interest)}</td><td>${gbp(y.end)}</td></tr>`).join('');
+    over.years.map((y, k) => !k && !r0 && !eff.lump && !pr ? '' : `<tr><td>${rowName(k)}</td><td>${lim(k) ? gbp(amt(y)) : 'No limit'}</td><td>${k || r0 ? gbp(y.ex) : '-'}</td><td class="${lim(k) && y.fix + (k ? 0 : pr) > amt(y) + 0.5 ? 'over' : ''}">${gbp(y.over)}</td><td>${k || r0 ? gbp(y.pay) + (y.pay2 ? `, then ${gbp(y.pay2)}` : '') : '-'}</td><td>${gbp(y.interest)}</td><td>${gbp(y.end)}</td></tr>`).join('');
   const warn = $('msg').textContent, askDate = fixed && noEnd;
   if (askDate && !said.noEnd) queue.push('Enter the date your fixed rate ends.');
   if (warn && warn !== said.warn) queue.push(warn);

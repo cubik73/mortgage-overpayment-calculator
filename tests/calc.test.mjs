@@ -140,3 +140,41 @@ test('a lump sum as big as the balance clears the mortgage now', () => {
   const t = run(P, RATE, N, 0, 500000);
   assert.deepEqual([t.months, t.interest, t.years[0].over], [0, 0, P]);
 });
+
+test('no rate after the fix, or the same one, changes nothing', () => {
+  for (const mode of ['term', 'pay']) {
+    const one = run(P, RATE, N, 200, 5000, mode, null, 59, 3), same = run(P, RATE, N, 200, 5000, mode, null, 59, 3, true, RATE);
+    assert.deepEqual(same, one);
+    assert.equal(one.pay2, null);
+  }
+});
+
+test('a new rate after the fix resets the payment and still clears the mortgage on time', () => {
+  for (const after of [0, 2.5, 6.75, 12]) {
+    const b = run(P, RATE, N, 0, 0, 'term', null, 60, 0, true, after);
+    // Own ledger: 60 payments at the first rate, then a new annuity on what's left
+    let bal = P, int = 0;
+    for (let m = 0; m < 60; m++) { const x = bal * RATE / 1200; int += x; bal += x - base.pay; }
+    const pay2 = payment(bal, after / 1200, N - 60);
+    assert.ok(Math.abs(b.pay2 - pay2) < 1e-6, `payment at ${after}%`);
+    assert.ok(Math.abs(b.interest - (int + pay2 * (N - 60) - bal)) < 0.01, `interest at ${after}%`);
+    assert.equal(b.months, N);
+  }
+});
+
+test('a new rate after the fix: shortening keeps the usual payment, lowering keeps the term', () => {
+  const at = (mode, x) => run(P, RATE, N, x, 0, mode, null, 59, 3, true, 6.75);
+  const b = at('term', 0), t = at('term', 200), p = at('pay', 200);
+  assert.equal(t.pay2, b.pay2);
+  assert.ok(t.months < N && t.interest < p.interest && p.interest < b.interest);
+  assert.equal(p.months, N);
+  assert.ok(p.pay2 < b.pay2);
+  assert.ok(Math.abs(p.years.at(-1).end) < 0.01);
+  // The row the change falls in shows both payments
+  assert.deepEqual(t.years.filter(y => y.pay2).map(y => [y.pay, y.pay2]), [[t.pay, t.pay2]]);
+});
+
+test('a fix with no payments left on it uses the new rate from the first payment', () => {
+  const t = run(P, RATE, N, 0, 0, 'term', null, 0, 0, true, 6);
+  assert.ok(Math.abs(t.pay - payment(P, 0.005, N)) < 1e-9);
+});
