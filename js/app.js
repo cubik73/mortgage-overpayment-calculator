@@ -133,7 +133,7 @@ function problems() {
   const n = Math.round(num('yrs') * 12 + num('mos')), fixed = $('type').value === 'fixed';
   if (!(raw('bal') > 0)) bad.bal = 'Enter the balance you still owe, more than £0.';
   if (!(raw('rate') >= 0)) bad.rate = 'Enter your interest rate, 0 or more.';
-  if (fixed && raw('rate2') < 0) bad.rate2 = 'Enter a rate of 0 or more, or leave it blank.';
+  if (!$('rate2').disabled && raw('rate2') < 0) bad.rate2 = 'Enter a rate of 0 or more, or leave it blank.';
   if (raw('yrs') < 0 || raw('mos') < 0 || raw('pays') < 0 || !n) bad.pays = 'Enter the time left on your mortgage.';
   else if (n > 480) bad.pays = 'Enter 480 payments (40 years) or fewer.';
   if (fixed && !(raw('rsd') >= 1 && raw('rsd') <= 31 && Number.isInteger(raw('rsd')))) bad.rsd = 'Enter a day from 1 to 31.';
@@ -156,8 +156,11 @@ function draw(edited) {
     if (bad[id]) $(id).setAttribute('aria-invalid', 'true');
   }
   const fixed = $('type').value === 'fixed';
-  $('fixend').disabled = $('allow').disabled = $('basis').disabled = $('rsd').disabled = $('rsm').disabled = $('prior').disabled = !fixed;
-  $('rate2').disabled = !fixed || ($('fixend').value !== '' && $('fixend').value <= ymd(new Date()));  // nothing to change once it has ended
+  $('allow').disabled = $('basis').disabled = $('rsd').disabled = $('rsm').disabled = $('prior').disabled = !fixed;
+  // The rate can change whether or not there's a limit, but not once the deal has ended
+  $('rate2').disabled = $('fixend').value !== '' && $('fixend').value <= ymd(new Date());
+  if (!bad.rate2 && !$('rate2').disabled && $('rate2').value.trim() !== '' && fixMonths() === null)
+    $('e-rate2').textContent = 'Enter the date your deal ends for this rate to be used.';
   $('orig').disabled = !fixed || $('basis').value !== 'orig';
   // Never leave old results next to details they don't belong to
   $('need').hidden = !need; $('baseh').hidden = $('basebox').hidden = $('oplim').hidden = $('results').hidden = !!need;
@@ -176,9 +179,9 @@ function draw(edited) {
   // No end date yet: keep the limit on for the whole term rather than dropping it
   const noEnd = fixMonths() === null, fm = noEnd ? n : fixMonths();
   // The fixed rate can still be running today with no payments left on it
-  const fixedNow = fixed && (noEnd || $('fixend').value > ymd(new Date()));
+  const dealNow = noEnd || $('fixend').value > ymd(new Date()), fixedNow = fixed && dealNow;
   // Rate once the fixed rate ends: blank means the same rate
-  const after = fixedNow && !noEnd && $('rate2').value.trim() !== '' && num('rate2') !== r ? num('rate2') : null;
+  const after = dealNow && !noEnd && $('rate2').value.trim() !== '' && num('rate2') !== r ? num('rate2') : null;
   const fixEnd = noEnd ? '' : mon3(new Date($('fixend').value + 'T00:00'));
   const orig = $('basis').value === 'orig';
   const pr = fixed ? num('prior') : 0;

@@ -8,13 +8,16 @@ minor number for new features, the patch number for fixes.
 ## Unreleased
 
 ### Added
-- An optional rate for after your fixed rate ends. Leave it blank and results
-  are the same as before. Fill it in and the payments, interest, savings and
-  year-by-year table all use the new rate from that date.
+- An optional rate for after your fixed rate or deal ends, with or without an
+  overpayment limit. Leave it blank and results are the same as before. Fill it
+  in and the payments, interest, savings and year-by-year table all use the new
+  rate from that date.
 
 ### Changed
 - "Rate type" is now "Overpayment limit", with "Yearly overpayment limit" or
   "No overpayment limit", because some trackers have a yearly limit too.
+- The font is served with the page instead of from Google, so opening the
+  calculator sends nothing to other sites.
 
 ## 2.0.0 - 2026-12-22
 

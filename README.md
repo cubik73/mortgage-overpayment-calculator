@@ -34,13 +34,14 @@ Or open `index.html` in a browser. There's nothing to install or build.
 
 ## How it works
 
-Plain HTML, CSS and JavaScript, with no libraries and no build step. The only
-thing it loads from outside is the Google font.
+Plain HTML, CSS and JavaScript, with no libraries and no build step. It loads
+nothing from other sites.
 
 | File | What's in it |
 |---|---|
 | `index.html` | The page: form, results and the how-to guide |
 | `css/style.css` | All the styles, with light and dark themes |
+| `fonts/` | Schibsted Grotesk, with its licence (SIL Open Font License) |
 | `img/` | Favicon and the image shown when the page is shared |
 | `js/app.js` | The calculations and everything that updates the page |
 | `js/restore.js` | Puts typed values back when the page is reloaded inside Claude's artifact viewer; does nothing elsewhere |
@@ -59,7 +60,7 @@ The calculations are plain functions near the top of `js/app.js`:
 
 ## Tests
 
-Needs Node.js 20 or later.
+Needs Node.js 20 or later. They also run on every pull request.
 
 ```bash
 node --test
