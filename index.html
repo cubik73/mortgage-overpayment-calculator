@@ -44,10 +44,10 @@
   <label for="pays">or payments remaining <small>from your statement</small></label>
   <input id="pays" type="number" inputmode="numeric" min="0" max="480" value="300" aria-describedby="e-pays">
   <p class="err" id="e-pays"></p>
-  <label for="type">Rate type</label>
+  <label for="type">Overpayment limit <small>fixed rates usually have one, and so do some trackers</small></label>
   <select id="type">
-    <option value="fixed">Fixed rate (yearly overpayment limit)</option>
-    <option value="tracker">Tracker or variable (no limit)</option>
+    <option value="fixed">Yearly overpayment limit</option>
+    <option value="tracker">No overpayment limit</option>
   </select>
   <label for="allow">Yearly overpayment allowance (%) <small>10% at most lenders</small></label>
   <input id="allow" type="number" inputmode="decimal" min="0" max="100" step="1" value="10" aria-describedby="e-allow">
@@ -65,8 +65,11 @@
   <label for="orig">Original loan (£)</label>
   <input id="orig" type="number" inputmode="decimal" min="0" step="1000" value="250000" aria-describedby="e-orig">
   <p class="err" id="e-orig"></p>
-  <label for="fixend">Fixed rate ends <small>the limit applies only until then</small></label>
+  <label for="fixend">Fixed rate or deal ends <small>the limit applies only until then</small></label>
   <input id="fixend" type="date">
+  <label for="rate2">Rate after that (% a year) <small>optional: leave blank to use the same rate</small></label>
+  <input id="rate2" type="number" inputmode="decimal" min="0" step="0.01" aria-describedby="e-rate2">
+  <p class="err" id="e-rate2"></p>
 </form>
 
 <section>
@@ -107,7 +110,7 @@
   <div class="steps">
     <div><h3>1. Find your allowance</h3>
       <p>On a <b>fixed rate</b> most UK lenders let you overpay up to <b>10% a year</b> with no charge. Check whether yours means 10% of today's balance, the balance at a set date (1 January or your account anniversary) or the original loan.</p>
-      <p>On a <b>tracker or variable rate</b> there's usually no limit.</p>
+      <p>On a <b>tracker or variable rate</b> there's usually no limit, though some trackers have one.</p>
       <p>It's in your offer letter, and often in your lender's app.</p></div>
     <div><h3>2. Choose how to pay</h3>
       <ul>
@@ -121,7 +124,7 @@
       <p>Going over the allowance during a fixed rate usually costs an <b>early repayment charge</b> on the excess, typically 1% to 5% depending on how many years are left.</p>
       <p>Overpayments usually can't be taken back, so keep an emergency fund first.</p></div>
   </div>
-  <p class="note">Check your own offer letter or ask your lender, as allowances and charges depend on the product. This calculator works interest out monthly at one rate for the whole term and treats the allowance as a percentage of either the balance at each reset date or the original loan, whichever you choose. For the part year before your next reset it uses today's balance, plus anything you say you've already overpaid since the last reset. After the fixed rate ends it assumes no limit and the same interest rate. If your monthly extra has stepped down to fit the allowance, it stays at the lower amount. In “lower my payment” mode it recalculates the payment every month on the balance and months left, and scales back overpayments near the end so the term stays exactly the same. It's a guide, not financial advice.</p>
+  <p class="note">Check your own offer letter or ask your lender, as allowances and charges depend on the product. This calculator works interest out monthly and treats the allowance as a percentage of either the balance at each reset date or the original loan, whichever you choose. For the part year before your next reset it uses today's balance, plus anything you say you've already overpaid since the last reset. After the fixed rate ends it assumes no limit, and the same interest rate unless you enter another. When the rate changes, your normal payment is worked out again as if you hadn't overpaid, so your lender's own figure may be lower. If your monthly extra has stepped down to fit the allowance, it stays at the lower amount. In “lower my payment” mode it recalculates the payment every month on the balance and months left, and scales back overpayments near the end so the term stays exactly the same. It's a guide, not financial advice.</p>
 </section>
 </main>
 

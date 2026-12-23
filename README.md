@@ -22,8 +22,9 @@ Or open `index.html` in a browser. There's nothing to install or build.
    months, or payments left).
 2. **Fixed rate:** the yearly allowance (10% at most lenders), whether it's a
    percentage of the balance or of the original loan, the day it resets each
-   year, the date your fixed rate ends, and anything you've already overpaid
-   since the last reset. Choose "Tracker or variable" if there's no limit.
+   year, the date your fixed rate ends, anything you've already overpaid
+   since the last reset, and (if you want) the rate you expect after the fixed
+   rate ends. Choose "No overpayment limit" if your mortgage has none.
 3. **Your overpayments:** the monthly extra and a one-off lump sum. The fields
    stop at the most you can pay without a charge, and say so when they do. Tick "Reduce my monthly extra
    each year" to overpay more now and step down as the allowance shrinks. The
@@ -70,7 +71,10 @@ The tests in `tests/calc.test.mjs` read the functions straight out of
 
 ## Known limits
 
-- Interest is worked out monthly at one rate for the whole term.
+- Interest is worked out monthly, at one rate or at two: now, and after the fixed
+  rate ends.
+- When the rate changes, the normal payment in "shorten my term" is worked out as
+  if you hadn't overpaid. A lender may set a lower one from your actual balance.
 - Payments are assumed to fall on today's day of the month, so counts of
   payments before a date can be out by one for your lender.
 - For the part year before your next reset, the allowance uses today's balance
