@@ -16,8 +16,6 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <meta name="claude:search" content="A UK mortgage overpayment calculator. Enter your balance, interest rate and remaining term (in years and months or as payments left), then add a regular monthly overpayment or a lump sum to compare, in two tabs, shortening the term against lowering the monthly payment, with the interest each saves. It checks overpayments against a yearly allowance you set (10% at most UK lenders), as a percentage of the current balance or the original loan on fixed-rate deals and draws the balance over time, with and without overpaying.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <script src="js/app.js" defer></script>
 <script src="js/restore.js" defer></script>
@@ -65,7 +63,7 @@
   <label for="orig">Original loan (£)</label>
   <input id="orig" type="number" inputmode="decimal" min="0" step="1000" value="250000" aria-describedby="e-orig">
   <p class="err" id="e-orig"></p>
-  <label for="fixend">Fixed rate or deal ends <small>the limit applies only until then</small></label>
+  <label for="fixend">Fixed rate or deal ends <small>any limit applies only until then</small></label>
   <input id="fixend" type="date">
   <label for="rate2">Rate after that (% a year) <small>optional: leave blank to use the same rate</small></label>
   <input id="rate2" type="number" inputmode="decimal" min="0" step="0.01" aria-describedby="e-rate2">
